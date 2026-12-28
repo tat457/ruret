@@ -119,7 +119,19 @@
 
         <!-- 左側：設定パネル (印刷時は非表示) -->
         <aside class="no-print lg:col-span-4 space-y-5">
-            
+
+            <!-- タブ切り替え（デザイン・印刷 / 抽選設定） -->
+            <div class="bg-slate-200/80 p-1 rounded-xl flex text-sm font-bold">
+                <button id="tab-design" onclick="switchTab('design')" class="flex-1 py-2 rounded-lg bg-white text-blue-600 shadow-sm transition">
+                    デザイン・印刷
+                </button>
+                <button id="tab-spin" onclick="switchTab('spin')" class="flex-1 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                    抽選設定
+                </button>
+            </div>
+
+            <!-- デザイン・印刷タブの内容 -->
+            <div id="panel-design" class="space-y-5">
             <!-- 基本設定カード -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
                 <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
@@ -210,6 +222,111 @@
                     <!-- JSで入力欄を自動生成 -->
                 </div>
             </div>
+            </div> <!-- /panel-design -->
+
+            <!-- 抽選設定タブの内容（画像の設定を反映） -->
+            <div id="panel-spin" class="hidden space-y-5">
+                <div class="bg-slate-900 text-slate-100 rounded-2xl shadow-sm border border-slate-700 p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                        <h2 class="text-sm font-bold tracking-wider text-slate-200">現在のルーレット設定</h2>
+                        <button onclick="resetSpinSettings()" class="text-xs px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-600 transition">
+                            デフォルトに戻す
+                        </button>
+                    </div>
+
+                    <!-- 抽選時間 -->
+                    <div class="flex items-center justify-between py-1">
+                        <label for="spin-duration" class="text-sm font-medium flex items-center gap-2 text-slate-300">
+                            <span>⏱️</span> 抽選時間
+                        </label>
+                        <select id="spin-duration" class="text-sm bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="3">3秒：早い</option>
+                            <option value="6">6秒：やや早い</option>
+                            <option value="9" selected>9秒：普通</option>
+                            <option value="12">12秒：長め</option>
+                        </select>
+                    </div>
+
+                    <!-- BGM -->
+                    <div class="flex items-center justify-between py-1 border-t border-slate-800">
+                        <label for="spin-bgm" class="text-sm font-medium flex items-center gap-2 text-slate-300">
+                            <span>🎵</span> BGM
+                        </label>
+                        <select id="spin-bgm" class="text-sm bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="tick" selected>ドラムロール風（カチカチ）</option>
+                            <option value="drum">低音ドラムロール</option>
+                            <option value="none">なし（無音）</option>
+                        </select>
+                    </div>
+
+                    <!-- 決定音 -->
+                    <div class="flex items-center justify-between py-1 border-t border-slate-800">
+                        <label for="spin-win-sound" class="text-sm font-medium flex items-center gap-2 text-slate-300">
+                            <span>🔊</span> 決定音
+                        </label>
+                        <select id="spin-win-sound" class="text-sm bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="fanfare" selected>当たり ファンファーレ</option>
+                            <option value="chime">チャイム</option>
+                            <option value="none">なし（無音）</option>
+                        </select>
+                    </div>
+
+                    <!-- 演出 -->
+                    <div class="flex items-center justify-between py-1 border-t border-slate-800">
+                        <label for="spin-effect" class="text-sm font-medium flex items-center gap-2 text-slate-300">
+                            <span>🎭</span> 演出
+                        </label>
+                        <select id="spin-effect" class="text-sm bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="random" selected>ランダム</option>
+                            <option value="reverse">逆回転フェイント</option>
+                            <option value="slip">滑り演出</option>
+                            <option value="none">なし</option>
+                        </select>
+                    </div>
+
+                    <!-- 演出発生確率 -->
+                    <div class="flex items-center justify-between py-1 border-t border-slate-800">
+                        <label for="spin-effect-prob" class="text-sm font-medium flex items-center gap-2 text-slate-300">
+                            <span>🎲</span> 演出発生確率
+                        </label>
+                        <select id="spin-effect-prob" class="text-sm bg-slate-800 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="0">0%</option>
+                            <option value="30" selected>30%</option>
+                            <option value="50">50%</option>
+                            <option value="100">100%（必ず発生）</option>
+                        </select>
+                    </div>
+
+                    <!-- 選ばれたものを外す -->
+                    <div class="flex items-center justify-between py-2 border-t border-slate-800">
+                        <label for="spin-remove-winner" class="text-sm font-medium flex items-center gap-2 text-slate-300 cursor-pointer">
+                            <span>◻️</span> 選ばれたものを外す
+                        </label>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="spin-remove-winner" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+
+                    <!-- タップで停止 -->
+                    <div class="flex items-center justify-between py-1 border-t border-slate-800">
+                        <label for="spin-tap-stop" class="text-sm font-medium flex items-center gap-2 text-slate-300 cursor-pointer">
+                            <span>👆</span> タップで停止
+                        </label>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="spin-tap-stop" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                        </label>
+                    </div>
+
+                    <!-- 除外された項目の復元 -->
+                    <div id="restore-removed-box" class="hidden pt-3 border-t border-slate-700">
+                        <button onclick="restoreRemovedLabels()" class="w-full py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition">
+                            外された項目をすべて戻す (<span id="removed-count">0</span>件)
+                        </button>
+                    </div>
+                </div>
+            </div>
 
         </aside>
 
@@ -225,10 +342,24 @@
             </div>
 
             <!-- ルーレットSVGコンテナ -->
-            <div id="svg-wrapper" class="flex items-center justify-center w-full h-full overflow-auto py-8">
+            <div id="svg-wrapper" class="relative flex items-center justify-center w-full h-full overflow-auto py-8 cursor-pointer" onclick="handleWheelClick()">
+                <!-- 上部の針（印刷時は非表示） -->
+                <div class="no-print absolute top-4 left-1/2 -translate-x-1/2 z-10 drop-shadow-md pointer-events-none">
+                    <svg width="32" height="36" viewBox="0 0 32 36" fill="none">
+                        <path d="M16 36L2 6C0.8 3.5 2.6 0 5.4 0H26.6C29.4 0 31.2 3.5 30 6L16 36Z" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.5"/>
+                    </svg>
+                </div>
                 <!-- ここにSVGが生成されます -->
-                <svg id="roulette-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="transition-all duration-150 max-w-full h-auto drop-shadow-sm">
+                <svg id="roulette-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="max-w-full h-auto drop-shadow-sm origin-center">
                 </svg>
+            </div>
+
+            <!-- 抽選操作ボタン (印刷時非表示) -->
+            <div class="no-print mt-2 flex items-center gap-3">
+                <button id="btn-spin" onclick="startOrStopSpin()" class="inline-flex items-center gap-2 px-8 py-3 text-base font-bold text-white bg-gradient-to-r from-indigo-600 to-blue-600 rounded-full hover:from-indigo-700 hover:to-blue-700 shadow-md active:scale-95 transition">
+                    <span id="btn-spin-icon">▶</span>
+                    <span id="btn-spin-text">ルーレットを回す</span>
+                </button>
             </div>
 
             <!-- 印刷のヒント (印刷時非表示) -->
@@ -238,6 +369,23 @@
         </section>
 
     </main>
+
+    <!-- 結果表示モーダル (印刷時非表示) -->
+    <div id="result-modal" class="no-print fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center transform scale-95 transition-transform duration-200" id="result-modal-card">
+            <div class="text-xs font-bold text-indigo-600 uppercase tracking-widest mb-1">RESULT</div>
+            <div id="result-text" class="text-3xl font-extrabold text-slate-900 my-4 break-words">結果</div>
+            <p id="result-sub" class="text-xs text-slate-500 mb-6"></p>
+            <div class="flex gap-2 justify-center">
+                <button onclick="closeResultModal()" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition">
+                    閉じる
+                </button>
+                <button onclick="closeResultModal(); startSpin();" class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition">
+                    もう一度回す
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- メッセージ通知用トースト -->
     <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
@@ -254,8 +402,25 @@
             textOrientation: 'radial', // 'radial' or 'arc'
             showCenterDot: true,
             showOuterCutline: true,
-            labels: ['1', '2', '3', '4', '5', '6']
+            labels: ['1', '2', '3', '4', '5', '6'],
+            // 抽選設定・状態
+            removedLabels: [],
+            spinDuration: 9,
+            spinBgm: 'tick',
+            spinWinSound: 'fanfare',
+            spinEffect: 'random',
+            spinEffectProb: 30,
+            removeWinner: false,
+            tapToStop: false
         };
+
+        // 回転アニメーション用変数
+        let currentRotation = 0; // 度数
+        let isSpinning = false;
+        let stopRequested = false;
+        let spinAnimId = null;
+        let lastSliceIndex = -1;
+        let audioCtx = null;
 
         // 配色パレット定義
         const palettes = {
@@ -378,6 +543,69 @@
                 state.showOuterCutline = e.target.checked;
                 renderRoulette();
             });
+
+            // 抽選設定のイベント
+            document.getElementById('spin-duration').addEventListener('change', (e) => {
+                state.spinDuration = parseInt(e.target.value, 10);
+            });
+            document.getElementById('spin-bgm').addEventListener('change', (e) => {
+                state.spinBgm = e.target.value;
+            });
+            document.getElementById('spin-win-sound').addEventListener('change', (e) => {
+                state.spinWinSound = e.target.value;
+            });
+            document.getElementById('spin-effect').addEventListener('change', (e) => {
+                state.spinEffect = e.target.value;
+            });
+            document.getElementById('spin-effect-prob').addEventListener('change', (e) => {
+                state.spinEffectProb = parseInt(e.target.value, 10);
+            });
+            document.getElementById('spin-remove-winner').addEventListener('change', (e) => {
+                state.removeWinner = e.target.checked;
+            });
+            document.getElementById('spin-tap-stop').addEventListener('change', (e) => {
+                state.tapToStop = e.target.checked;
+            });
+        }
+
+        // タブ切り替え
+        function switchTab(tab) {
+            const panelDesign = document.getElementById('panel-design');
+            const panelSpin = document.getElementById('panel-spin');
+            const tabDesign = document.getElementById('tab-design');
+            const tabSpin = document.getElementById('tab-spin');
+
+            if (tab === 'design') {
+                panelDesign.classList.remove('hidden');
+                panelSpin.classList.add('hidden');
+                tabDesign.className = 'flex-1 py-2 rounded-lg bg-white text-blue-600 shadow-sm transition';
+                tabSpin.className = 'flex-1 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            } else {
+                panelDesign.classList.add('hidden');
+                panelSpin.classList.remove('hidden');
+                tabSpin.className = 'flex-1 py-2 rounded-lg bg-slate-900 text-white shadow-sm transition';
+                tabDesign.className = 'flex-1 py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+        }
+
+        // デフォルト設定にリセット
+        function resetSpinSettings() {
+            state.spinDuration = 9;
+            state.spinBgm = 'tick';
+            state.spinWinSound = 'fanfare';
+            state.spinEffect = 'random';
+            state.spinEffectProb = 30;
+            state.removeWinner = false;
+            state.tapToStop = false;
+
+            document.getElementById('spin-duration').value = '9';
+            document.getElementById('spin-bgm').value = 'tick';
+            document.getElementById('spin-win-sound').value = 'fanfare';
+            document.getElementById('spin-effect').value = 'random';
+            document.getElementById('spin-effect-prob').value = '30';
+            document.getElementById('spin-remove-winner').checked = false;
+            document.getElementById('spin-tap-stop').checked = false;
+            showToast('抽選設定をデフォルトに戻しました');
         }
 
         // UIバッジ等の更新
@@ -621,6 +849,292 @@
             setTimeout(() => {
                 toast.classList.add('translate-y-20', 'opacity-0');
             }, 2500);
+        }
+
+        // --- Web Audio API 効果音 ---
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTickSound() {
+            if (state.spinBgm === 'none') return;
+            try {
+                ensureAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                if (state.spinBgm === 'tick') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(700, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.03);
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.03);
+                } else {
+                    // 低音ドラムロール風
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.045);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+                }
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+        }
+
+        function playWinSound() {
+            if (state.spinWinSound === 'none') return;
+            try {
+                ensureAudio();
+                const now = audioCtx.currentTime;
+                if (state.spinWinSound === 'fanfare') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // ド ミ ソ ド
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.1);
+                        gain.gain.setValueAtTime(0.15, now + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.45);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.1);
+                        osc.stop(now + i * 0.1 + 0.5);
+                    });
+                } else {
+                    // チャイム
+                    [880, 1174.66].forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.18);
+                        gain.gain.setValueAtTime(0.18, now + i * 0.18);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.18 + 0.6);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.18);
+                        osc.stop(now + i * 0.18 + 0.65);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        // --- ルーレット回転ロジック ---
+        function handleWheelClick() {
+            if (isSpinning && state.tapToStop) {
+                stopRequested = true;
+                showToast('減速して停止します...');
+            }
+        }
+
+        function startOrStopSpin() {
+            if (isSpinning) {
+                if (state.tapToStop) {
+                    stopRequested = true;
+                }
+                return;
+            }
+            startSpin();
+        }
+
+        function startSpin() {
+            if (state.divisions < 1) return;
+            ensureAudio();
+            isSpinning = true;
+            stopRequested = false;
+
+            const btnText = document.getElementById('btn-spin-text');
+            const btnIcon = document.getElementById('btn-spin-icon');
+            if (state.tapToStop) {
+                btnIcon.textContent = '⏹';
+                btnText.textContent = 'タップで停止';
+            } else {
+                btnIcon.textContent = '⏳';
+                btnText.textContent = '抽選中...';
+            }
+
+            // 演出の決定
+            let chosenEffect = 'none';
+            if (state.spinEffect !== 'none' && Math.random() * 100 < state.spinEffectProb) {
+                if (state.spinEffect === 'random') {
+                    chosenEffect = Math.random() < 0.5 ? 'reverse' : 'slip';
+                } else {
+                    chosenEffect = state.spinEffect;
+                }
+            }
+
+            const durationMs = state.spinDuration * 1000;
+            const startRotation = currentRotation;
+            const extraSpins = 5 + Math.floor(Math.random() * 4);
+            const randomTarget = Math.random() * 360;
+            const totalDelta = extraSpins * 360 + randomTarget;
+            const startTime = performance.now();
+            let stopTime = null;
+            let stopStartRot = 0;
+
+            function easeOutQuart(t) {
+                return 1 - Math.pow(1 - t, 4);
+            }
+
+            function animate(now) {
+                let elapsed = now - startTime;
+
+                if (stopRequested) {
+                    if (stopTime === null) {
+                        stopTime = now;
+                        stopStartRot = currentRotation;
+                    }
+                    const stopElapsed = now - stopTime;
+                    const stopDuration = 1200; // 1.2秒で滑らかに停止
+                    const p = Math.min(1, stopElapsed / stopDuration);
+                    currentRotation = stopStartRot + 240 * easeOutQuart(p);
+                    applyRotation();
+                    checkTick();
+                    if (p < 1) {
+                        spinAnimId = requestAnimationFrame(animate);
+                    } else {
+                        finishSpin(chosenEffect);
+                    }
+                    return;
+                }
+
+                const progress = Math.min(1, elapsed / durationMs);
+                let eased = easeOutQuart(progress);
+
+                // 逆回転フェイント演出（終盤に少しだけ戻る）
+                if (chosenEffect === 'reverse' && progress > 0.78 && progress < 0.92) {
+                    eased -= Math.sin(((progress - 0.78) / 0.14) * Math.PI) * 0.012;
+                }
+
+                currentRotation = startRotation + totalDelta * eased;
+                applyRotation();
+                checkTick();
+
+                if (progress < 1) {
+                    spinAnimId = requestAnimationFrame(animate);
+                } else {
+                    // 滑り演出（止まりかけてから少しだけ進む）
+                    if (chosenEffect === 'slip') {
+                        const slipStart = performance.now();
+                        const slipFrom = currentRotation;
+                        const slipDelta = 360 / state.divisions * 0.85;
+                        function slipAnim(tNow) {
+                            const sp = Math.min(1, (tNow - slipStart) / 650);
+                            currentRotation = slipFrom + slipDelta * easeOutQuart(sp);
+                            applyRotation();
+                            checkTick();
+                            if (sp < 1) {
+                                spinAnimId = requestAnimationFrame(slipAnim);
+                            } else {
+                                finishSpin(chosenEffect);
+                            }
+                        }
+                        spinAnimId = requestAnimationFrame(slipAnim);
+                    } else {
+                        finishSpin(chosenEffect);
+                    }
+                }
+            }
+
+            spinAnimId = requestAnimationFrame(animate);
+        }
+
+        function applyRotation() {
+            rouletteSvg.style.transform = `rotate(${currentRotation}deg)`;
+        }
+
+        function checkTick() {
+            const normalized = ((360 - (currentRotation % 360)) + 360) % 360;
+            const sliceAngle = 360 / state.divisions;
+            const currentIdx = Math.floor(normalized / sliceAngle) % state.divisions;
+            if (currentIdx !== lastSliceIndex) {
+                lastSliceIndex = currentIdx;
+                playTickSound();
+            }
+        }
+
+        function finishSpin(effectUsed) {
+            isSpinning = false;
+            stopRequested = false;
+            document.getElementById('btn-spin-icon').textContent = '▶';
+            document.getElementById('btn-spin-text').textContent = 'ルーレットを回す';
+
+            const normalized = ((360 - (currentRotation % 360)) + 360) % 360;
+            const sliceAngle = 360 / state.divisions;
+            const winnerIndex = Math.floor(normalized / sliceAngle) % state.divisions;
+            const winnerLabel = state.labels[winnerIndex] || `項目 ${winnerIndex + 1}`;
+
+            playWinSound();
+            showResultModal(winnerLabel, winnerIndex, effectUsed);
+        }
+
+        function showResultModal(label, index, effectUsed) {
+            const modal = document.getElementById('result-modal');
+            const card = document.getElementById('result-modal-card');
+            document.getElementById('result-text').textContent = label;
+
+            let subMsg = '';
+            if (effectUsed === 'reverse') subMsg = '✨ 逆回転フェイント発生！';
+            if (effectUsed === 'slip') subMsg = '✨ 滑り演出発生！';
+
+            if (state.removeWinner && state.divisions > 2) {
+                state.removedLabels.push(state.labels[index]);
+                state.labels.splice(index, 1);
+                state.divisions = state.labels.length;
+                divisionInput.value = state.divisions;
+                divisionSlider.value = Math.min(36, state.divisions);
+                renderLabelInputs();
+                updateUI();
+                renderRoulette();
+                updateRemovedBox();
+                subMsg += (subMsg ? ' / ' : '') + 'この項目をルーレットから外しました';
+            }
+
+            document.getElementById('result-sub').textContent = subMsg;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => card.classList.remove('scale-95'), 10);
+        }
+
+        function closeResultModal() {
+            const modal = document.getElementById('result-modal');
+            const card = document.getElementById('result-modal-card');
+            card.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 150);
+        }
+
+        function updateRemovedBox() {
+            const box = document.getElementById('restore-removed-box');
+            const count = document.getElementById('removed-count');
+            count.textContent = state.removedLabels.length;
+            if (state.removedLabels.length > 0) {
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function restoreRemovedLabels() {
+            state.labels = state.labels.concat(state.removedLabels);
+            state.removedLabels = [];
+            state.divisions = state.labels.length;
+            divisionInput.value = state.divisions;
+            divisionSlider.value = Math.min(36, state.divisions);
+            renderLabelInputs();
+            updateUI();
+            renderRoulette();
+            updateRemovedBox();
+            showToast('外された項目をすべて戻しました');
         }
 
         // アプリ起動
