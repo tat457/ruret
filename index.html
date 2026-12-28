@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>印刷用ルーレット作成アプリ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Noto Sans JP & Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        /* 印刷時のスタイル設定 */
+        @media print {
+            body {
+                background-color: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            /* 操作パネルなどを非表示にする */
+            .no-print {
+                display: none !important;
+            }
+            /* プレビューエリアを画面全体に広げ、余白をリセット */
+            .print-area {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 100vw !important;
+                height: 100vh !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+                border: none !important;
+                box-shadow: none !important;
+                display: flex !important;
+                align-items: center !important;
+                justify-content: center !important;
+                z-index: 9999;
+            }
+            /* 印刷時はSVGを正確な物理サイズ（mm）で出力 */
+            #roulette-svg {
+                max-width: none !important;
+                max-height: none !important;
+                box-shadow: none !important;
+            }
+            /* 背景色・図形の色を確実に印刷させる */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            @page {
+                margin: 10mm;
+            }
+        }
+
+        /* スライダーのカスタマイズ */
+        input[type="range"] {
+            accent-color: #3b82f6;
+        }
+
+        /* スクロールバーのスタイル */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ヘッダー (印刷時は非表示) -->
+    <header class="no-print bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 12l6-6m-6 6v8m0-8L6 6"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">印刷用ルーレット作成アプリ</h1>
+                    <p class="text-xs text-slate-500">分割数・サイズを指定してそのまま印刷できます</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="downloadSVG()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>SVG保存</span>
+                </button>
+                <button onclick="printRoulette()" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-xl hover:bg-blue-700 shadow-sm active:scale-95 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    <span>印刷する</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左側：設定パネル (印刷時は非表示) -->
+        <aside class="no-print lg:col-span-4 space-y-5">
+            
+            <!-- 基本設定カード -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+                    </svg>
+                    基本設定
+                </h2>
+
+                <!-- 分割数 -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="division-input" class="text-sm font-medium text-slate-700">分割数</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="division-input" min="2" max="50" value="6" 
+                                class="w-16 px-2 py-1 text-right text-sm font-bold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <span class="text-xs text-slate-500">分割</span>
+                        </div>
+                    </div>
+                    <input type="range" id="division-slider" min="2" max="36" value="6" class="w-full cursor-pointer">
+                </div>
+
+                <!-- 大きさ（直径 mm） -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="size-input" class="text-sm font-medium text-slate-700">大きさ (直径)</label>
+                        <div class="flex items-center gap-1">
+                            <input type="number" id="size-input" min="50" max="280" value="180" 
+                                class="w-16 px-2 py-1 text-right text-sm font-bold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <span class="text-xs text-slate-500">mm</span>
+                        </div>
+                    </div>
+                    <input type="range" id="size-slider" min="50" max="280" value="180" class="w-full cursor-pointer">
+                    <p class="text-[11px] text-slate-400 mt-1">※A4用紙の横幅は約210mmです（余白を考慮して180mm以下推奨）</p>
+                </div>
+
+                <!-- カラーテーマ -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">配色テーマ</label>
+                    <div class="grid grid-cols-2 gap-2" id="palette-buttons">
+                        <!-- JSでボタンを生成 -->
+                    </div>
+                </div>
+
+                <!-- オプション設定 -->
+                <div class="pt-2 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label for="font-size-slider" class="text-sm font-medium text-slate-700">文字サイズ</label>
+                        <span id="font-size-val" class="text-xs font-bold text-slate-500">18</span>
+                    </div>
+                    <input type="range" id="font-size-slider" min="8" max="40" value="18" class="w-full cursor-pointer">
+
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="text-sm font-medium text-slate-700">文字の向き</span>
+                        <select id="text-orientation" class="text-sm border border-slate-300 rounded-lg px-2.5 py-1 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="radial">放射状（中心から外へ）</option>
+                            <option value="arc">円周に沿う（横向き）</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                        <label for="show-center-dot" class="text-sm font-medium text-slate-700">中心に目印（ピン穴）を表示</label>
+                        <input type="checkbox" id="show-center-dot" checked class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <label for="show-outer-cutline" class="text-sm font-medium text-slate-700">切り取り線（外枠）を表示</label>
+                        <input type="checkbox" id="show-outer-cutline" checked class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 項目テキスト設定カード -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                        各マスの文字
+                    </h2>
+                    <div class="flex gap-1.5">
+                        <button onclick="fillNumbers()" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md transition">連番にする</button>
+                        <button onclick="clearLabels()" class="text-xs px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-md transition">空欄</button>
+                    </div>
+                </div>
+                <div id="labels-container" class="space-y-2 max-h-64 overflow-y-auto pr-1 custom-scrollbar">
+                    <!-- JSで入力欄を自動生成 -->
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- 右側：プレビューエリア (印刷時はこれだけ出力) -->
+        <section class="print-area lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-8 flex flex-col items-center justify-center min-h-[500px] lg:min-h-[700px] relative">
+            
+            <!-- プレビューサイズ表示バッジ (印刷時非表示) -->
+            <div class="no-print absolute top-4 left-4 flex items-center gap-2 bg-slate-100 text-slate-600 text-xs font-medium px-3 py-1.5 rounded-full">
+                <span>実寸サイズ設定:</span>
+                <strong id="badge-size" class="text-slate-900">180 mm</strong>
+                <span>/</span>
+                <strong id="badge-divisions" class="text-slate-900">6 分割</strong>
+            </div>
+
+            <!-- ルーレットSVGコンテナ -->
+            <div id="svg-wrapper" class="flex items-center justify-center w-full h-full overflow-auto py-8">
+                <!-- ここにSVGが生成されます -->
+                <svg id="roulette-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" class="transition-all duration-150 max-w-full h-auto drop-shadow-sm">
+                </svg>
+            </div>
+
+            <!-- 印刷のヒント (印刷時非表示) -->
+            <div class="no-print mt-4 text-center text-xs text-slate-400">
+                ※ 印刷ダイアログの「倍率」を <strong>100%（または「実際のサイズ」）</strong> にすると、指定したmm数で正確に印刷されます。
+            </div>
+        </section>
+
+    </main>
+
+    <!-- メッセージ通知用トースト -->
+    <div id="toast" class="no-print fixed bottom-5 right-5 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+        通知メッセージ
+    </div>
+
+    <script>
+        // --- 状態管理 ---
+        const state = {
+            divisions: 6,
+            sizeMm: 180,
+            fontSize: 18,
+            palette: 'pastel',
+            textOrientation: 'radial', // 'radial' or 'arc'
+            showCenterDot: true,
+            showOuterCutline: true,
+            labels: ['1', '2', '3', '4', '5', '6']
+        };
+
+        // 配色パレット定義
+        const palettes = {
+            pastel: {
+                name: 'パステル',
+                colors: ['#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF'],
+                textColor: '#1e293b',
+                strokeColor: '#ffffff'
+            },
+            vivid: {
+                name: 'ビビッド',
+                colors: ['#EF4444', '#F97316', '#F59E0B', '#10B981', '#06B6D4', '#3B82F6', '#8B5CF6', '#EC4899'],
+                textColor: '#ffffff',
+                strokeColor: '#ffffff'
+            },
+            monochrome: {
+                name: '白黒（省インク）',
+                colors: ['#FFFFFF', '#F1F5F9'],
+                textColor: '#0f172a',
+                strokeColor: '#334155'
+            },
+            retro: {
+                name: 'レトロ',
+                colors: ['#E63946', '#F1FAEE', '#A8DADC', '#457B9D', '#1D3557', '#F4A261'],
+                textColor: '#1d3557',
+                strokeColor: '#ffffff'
+            }
+        };
+
+        // --- DOM要素の取得 ---
+        const divisionInput = document.getElementById('division-input');
+        const divisionSlider = document.getElementById('division-slider');
+        const sizeInput = document.getElementById('size-input');
+        const sizeSlider = document.getElementById('size-slider');
+        const fontSizeSlider = document.getElementById('font-size-slider');
+        const fontSizeVal = document.getElementById('font-size-val');
+        const textOrientationSelect = document.getElementById('text-orientation');
+        const showCenterDotCheck = document.getElementById('show-center-dot');
+        const showOuterCutlineCheck = document.getElementById('show-outer-cutline');
+        const labelsContainer = document.getElementById('labels-container');
+        const paletteButtonsContainer = document.getElementById('palette-buttons');
+        const rouletteSvg = document.getElementById('roulette-svg');
+        const badgeSize = document.getElementById('badge-size');
+        const badgeDivisions = document.getElementById('badge-divisions');
+
+        // --- 初期化 ---
+        function init() {
+            renderPaletteButtons();
+            syncLabelsArray();
+            renderLabelInputs();
+            updateUI();
+            renderRoulette();
+            attachEvents();
+        }
+
+        // イベントリスナーの登録
+        function attachEvents() {
+            // 分割数変更
+            divisionInput.addEventListener('input', (e) => {
+                let val = parseInt(e.target.value, 10);
+                if (isNaN(val)) return;
+                val = Math.max(2, Math.min(50, val));
+                state.divisions = val;
+                divisionSlider.value = Math.min(36, val);
+                syncLabelsArray();
+                renderLabelInputs();
+                updateUI();
+                renderRoulette();
+            });
+
+            divisionSlider.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                state.divisions = val;
+                divisionInput.value = val;
+                syncLabelsArray();
+                renderLabelInputs();
+                updateUI();
+                renderRoulette();
+            });
+
+            // サイズ変更
+            sizeInput.addEventListener('input', (e) => {
+                let val = parseInt(e.target.value, 10);
+                if (isNaN(val)) return;
+                val = Math.max(50, Math.min(280, val));
+                state.sizeMm = val;
+                sizeSlider.value = val;
+                updateUI();
+                renderRoulette();
+            });
+
+            sizeSlider.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                state.sizeMm = val;
+                sizeInput.value = val;
+                updateUI();
+                renderRoulette();
+            });
+
+            // 文字サイズ変更
+            fontSizeSlider.addEventListener('input', (e) => {
+                state.fontSize = parseInt(e.target.value, 10);
+                fontSizeVal.textContent = state.fontSize;
+                renderRoulette();
+            });
+
+            // 文字の向き
+            textOrientationSelect.addEventListener('change', (e) => {
+                state.textOrientation = e.target.value;
+                renderRoulette();
+            });
+
+            // チェックボックス
+            showCenterDotCheck.addEventListener('change', (e) => {
+                state.showCenterDot = e.target.checked;
+                renderRoulette();
+            });
+
+            showOuterCutlineCheck.addEventListener('change', (e) => {
+                state.showOuterCutline = e.target.checked;
+                renderRoulette();
+            });
+        }
+
+        // UIバッジ等の更新
+        function updateUI() {
+            badgeSize.textContent = `${state.sizeMm} mm`;
+            badgeDivisions.textContent = `${state.divisions} 分割`;
+        }
+
+        // パレット選択ボタンを生成
+        function renderPaletteButtons() {
+            paletteButtonsContainer.innerHTML = '';
+            Object.entries(palettes).forEach(([key, p]) => {
+                const btn = document.createElement('button');
+                const isActive = state.palette === key;
+                btn.className = `flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-xl border transition ${
+                    isActive 
+                        ? 'border-blue-500 bg-blue-50 text-blue-700 ring-1 ring-blue-500' 
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                }`;
+                
+                // 色プレビュードット
+                const dots = p.colors.slice(0, 3).map(c => 
+                    `<span class="w-2.5 h-2.5 rounded-full border border-slate-300" style="background-color:${c}"></span>`
+                ).join('');
+
+                btn.innerHTML = `<div class="flex -space-x-1">${dots}</div><span>${p.name}</span>`;
+                btn.onclick = () => {
+                    state.palette = key;
+                    renderPaletteButtons();
+                    renderRoulette();
+                };
+                paletteButtonsContainer.appendChild(btn);
+            });
+        }
+
+        // 分割数に合わせてラベル配列の長さを調整
+        function syncLabelsArray() {
+            const currentLen = state.labels.length;
+            if (state.divisions > currentLen) {
+                for (let i = currentLen; i < state.divisions; i++) {
+                    state.labels.push(String(i + 1));
+                }
+            } else if (state.divisions < currentLen) {
+                state.labels = state.labels.slice(0, state.divisions);
+            }
+        }
+
+        // 項目入力欄をレンダリング
+        function renderLabelInputs() {
+            labelsContainer.innerHTML = '';
+            const currentPalette = palettes[state.palette];
+
+            state.labels.forEach((label, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-2';
+
+                // 色の目印
+                const colorDot = document.createElement('span');
+                colorDot.className = 'w-4 h-4 rounded-full flex-shrink-0 border border-slate-300';
+                colorDot.style.backgroundColor = currentPalette.colors[index % currentPalette.colors.length];
+
+                // 番号
+                const numSpan = document.createElement('span');
+                numSpan.className = 'text-xs font-mono text-slate-400 w-5 text-right flex-shrink-0';
+                numSpan.textContent = `${index + 1}.`;
+
+                // 入力欄
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = label;
+                input.placeholder = `項目 ${index + 1}`;
+                input.className = 'flex-1 px-2.5 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500';
+                input.addEventListener('input', (e) => {
+                    state.labels[index] = e.target.value;
+                    renderRoulette();
+                });
+
+                row.appendChild(colorDot);
+                row.appendChild(numSpan);
+                row.appendChild(input);
+                labelsContainer.appendChild(row);
+            });
+        }
+
+        // 項目を連番にする
+        function fillNumbers() {
+            state.labels = Array.from({ length: state.divisions }, (_, i) => String(i + 1));
+            renderLabelInputs();
+            renderRoulette();
+            showToast('項目を連番に設定しました');
+        }
+
+        // 項目をすべて空欄にする
+        function clearLabels() {
+            state.labels = Array.from({ length: state.divisions }, () => '');
+            renderLabelInputs();
+            renderRoulette();
+            showToast('項目をすべて空欄にしました');
+        }
+
+        // --- ルーレットSVGの描画 ---
+        function renderRoulette() {
+            const viewSize = 400;
+            const cx = viewSize / 2;
+            const cy = viewSize / 2;
+            const radius = 190; // 外枠の余白を考慮した半径
+
+            // 物理サイズ（mm）をSVGのwidth/height属性に設定
+            rouletteSvg.setAttribute('width', `${state.sizeMm}mm`);
+            rouletteSvg.setAttribute('height', `${state.sizeMm}mm`);
+            rouletteSvg.style.width = `${state.sizeMm}mm`;
+            rouletteSvg.style.height = `${state.sizeMm}mm`;
+
+            const n = state.divisions;
+            const angleStep = (2 * Math.PI) / n;
+            const currentPalette = palettes[state.palette];
+            const colors = currentPalette.colors;
+
+            let svgContent = '';
+
+            // 各扇形を描画
+            for (let i = 0; i < n; i++) {
+                // 上（-90度）から時計回りに開始
+                const startAngle = i * angleStep - Math.PI / 2;
+                const endAngle = (i + 1) * angleStep - Math.PI / 2;
+
+                const x1 = cx + radius * Math.cos(startAngle);
+                const y1 = cy + radius * Math.sin(startAngle);
+                const x2 = cx + radius * Math.cos(endAngle);
+                const y2 = cy + radius * Math.sin(endAngle);
+
+                const largeArcFlag = angleStep > Math.PI ? 1 : 0;
+
+                // パス文字列（中心 -> 始点 -> 円弧 -> 終点 -> 閉じる）
+                const pathData = [
+                    `M ${cx} ${cy}`,
+                    `L ${x1} ${y1}`,
+                    `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2}`,
+                    'Z'
+                ].join(' ');
+
+                // 色の決定（隣り合う色が同じにならないよう調整）
+                let colorIndex = i % colors.length;
+                if (i === n - 1 && n > 1 && colors.length > 2 && colorIndex === 0) {
+                    colorIndex = 1;
+                }
+                const fillColor = colors[colorIndex];
+                const strokeColor = currentPalette.strokeColor;
+
+                // 扇形要素を追加
+                svgContent += `<path d="${pathData}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="1.5" stroke-linejoin="round" />`;
+
+                // テキストの描画
+                const label = state.labels[i] || '';
+                if (label.trim() !== '') {
+                    const midAngle = startAngle + angleStep / 2;
+                    const deg = (midAngle * 180) / Math.PI;
+                    
+                    // 文字の配置半径
+                    const textRadius = radius * 0.62;
+                    const tx = cx + textRadius * Math.cos(midAngle);
+                    const ty = cy + textRadius * Math.sin(midAngle);
+
+                    // 背景色に合わせた文字色の決定（レトロパレットの濃い色などへの配慮）
+                    let textColor = currentPalette.textColor;
+                    if (state.palette === 'retro' && (fillColor === '#E63946' || fillColor === '#1D3557' || fillColor === '#457B9D')) {
+                        textColor = '#FFFFFF';
+                    }
+
+                    let transform = '';
+                    if (state.textOrientation === 'radial') {
+                        // 放射状（読みやすいように左半分は反転）
+                        if (deg > 90 && deg < 270) {
+                            transform = `translate(${tx}, ${ty}) rotate(${deg + 180})`;
+                        } else {
+                            transform = `translate(${tx}, ${ty}) rotate(${deg})`;
+                        }
+                    } else {
+                        // 円周に沿う向き
+                        transform = `translate(${tx}, ${ty}) rotate(${deg + 90})`;
+                    }
+
+                    svgContent += `<text x="0" y="0" fill="${textColor}" font-family="Inter, 'Noto Sans JP', sans-serif" font-size="${state.fontSize}" font-weight="700" text-anchor="middle" dominant-baseline="central" transform="${transform}">${escapeHtml(label)}</text>`;
+                }
+            }
+
+            // 外枠の切り取り線
+            if (state.showOuterCutline) {
+                svgContent += `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="#334155" stroke-width="2" />`;
+            }
+
+            // 中心の目印（画鋲や割りピンを刺す場所）
+            if (state.showCenterDot) {
+                svgContent += `<circle cx="${cx}" cy="${cy}" r="10" fill="#ffffff" stroke="#334155" stroke-width="1.5" />`;
+                svgContent += `<line x1="${cx - 6}" y1="${cy}" x2="${cx + 6}" y2="${cy}" stroke="#334155" stroke-width="1" />`;
+                svgContent += `<line x1="${cx}" y1="${cy - 6}" x2="${cx}" y2="${cy + 6}" stroke="#334155" stroke-width="1" />`;
+            }
+
+            rouletteSvg.innerHTML = svgContent;
+        }
+
+        // HTMLエスケープ処理
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 印刷実行
+        function printRoulette() {
+            window.print();
+        }
+
+        // SVGダウンロード
+        function downloadSVG() {
+            const serializer = new XMLSerializer();
+            let source = serializer.serializeToString(rouletteSvg);
+            if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+                source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+            }
+            const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `roulette_${state.divisions}div_${state.sizeMm}mm.svg`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('SVGファイルをダウンロードしました');
+        }
+
+        // トースト通知表示
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // アプリ起動
+        window.onload = init;
+    </script>
+</body>
+</html>
